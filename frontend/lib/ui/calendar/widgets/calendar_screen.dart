@@ -50,6 +50,19 @@ class _CalendarScreenState extends State<CalendarScreen> {
     });
   }
 
+  Future<void> _jumpToDate(DateTime target) async {
+    final DateTime targetDay = DateTime(target.year, target.month, target.day);
+    if (targetDay.year != _focusedDay.year ||
+        targetDay.month != _focusedDay.month) {
+      await widget.viewModel.loadForMonth.executeWithFuture(targetDay);
+    }
+    if (!mounted) return;
+    setState(() {
+      _selectedDay = targetDay;
+      _focusedDay = targetDay;
+    });
+  }
+
   Widget _buildLegendDot(BuildContext context, Color color, String label) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -74,6 +87,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
   Widget build(BuildContext context) {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final ColorScheme scheme = Theme.of(context).colorScheme;
+    final DateTime now = DateTime.now();
+    final bool isNotToday = !isSameDay(_selectedDay, now) ||
+        _focusedDay.year != now.year ||
+        _focusedDay.month != now.month;
 
     return SafeArea(
       top: true,
@@ -94,7 +111,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
             }
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.only(bottom: 92),
+              padding: const EdgeInsets.only(bottom: 96),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -110,9 +127,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           ? null
                           : const [
                               BoxShadow(
-                                color: Color(0x0E1B3B2B),
-                                blurRadius: 16,
-                                offset: Offset(0, 6),
+                                color: Color(0x0A1B3B2B),
+                                blurRadius: 4,
+                                offset: Offset(0, 1),
+                              ),
+                              BoxShadow(
+                                color: Color(0x131B3B2B),
+                                blurRadius: 18,
+                                offset: Offset(0, 7),
                               ),
                             ],
                     ),
@@ -128,11 +150,14 @@ class _CalendarScreenState extends State<CalendarScreen> {
                             context.go(Routes.home, extra: filteredViewModel);
                           },
                           month: _focusedDay,
+                          showTodayButton: isNotToday,
+                          onGoToday: () => _jumpToDate(DateTime.now()),
                           onPreviousMonth: () async {
                             final prev = DateTime(
                                 _focusedDay.year, _focusedDay.month - 1, 1);
                             await widget.viewModel.loadForMonth
                                 .executeWithFuture(prev);
+                            if (!mounted) return;
                             setState(() {
                               _focusedDay = prev;
                             });
@@ -142,6 +167,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 _focusedDay.year, _focusedDay.month + 1, 1);
                             await widget.viewModel.loadForMonth
                                 .executeWithFuture(next);
+                            if (!mounted) return;
                             setState(() {
                               _focusedDay = next;
                             });
@@ -168,6 +194,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           onPageChanged: (focusedDay) async {
                             await widget.viewModel.loadForMonth
                                 .executeWithFuture(focusedDay);
+                            if (!mounted) return;
                             setState(() {
                               _focusedDay = focusedDay;
                             });
@@ -235,8 +262,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 markers.add(Container(
                                   width: 6,
                                   height: 6,
-                                  margin:
-                                      const EdgeInsets.symmetric(horizontal: 1.5),
+                                  margin: const EdgeInsets.symmetric(
+                                      horizontal: 1.5),
                                   decoration: BoxDecoration(
                                     color: scheme.primary,
                                     shape: BoxShape.circle,
@@ -247,8 +274,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                                 markers.add(Container(
                                   width: 6,
                                   height: 6,
-                                  margin:
-                                      const EdgeInsets.symmetric(horizontal: 1.5),
+                                  margin: const EdgeInsets.symmetric(
+                                      horizontal: 1.5),
                                   decoration: BoxDecoration(
                                     color: scheme.tertiary,
                                     shape: BoxShape.circle,
@@ -311,6 +338,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         '${_selectedDay.year}-${_selectedDay.month}-${_selectedDay.day}-${widget.viewModel.reminderOccurrencesForMonth.length}-${widget.viewModel.eventsForMonth.length}'),
                     viewModel: widget.viewModel,
                     day: _selectedDay,
+                    onJumpToDate: _jumpToDate,
                   ),
                 ],
               ),

@@ -2,7 +2,7 @@ name: plant_it
 description: "Open source gardening companion app 🪴"
 publish_to: 'none'
 
-version: 1.0.4+14
+version: 1.0.5+15
 
 environment:
   sdk: ^3.5.3

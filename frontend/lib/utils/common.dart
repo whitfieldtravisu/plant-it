@@ -14,34 +14,34 @@ Color hexToColor(String hexString) {
   return Color(int.parse('0x$hexString'));
 }
 
+/// 按自然日计算 target 距离今天的天数差：0=今天，>0=未来N天，<0=过去N天
+int calendarDayDiff(DateTime target) {
+  final DateTime now = DateTime.now();
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final DateTime targetDay = DateTime(target.year, target.month, target.day);
+  return targetDay.difference(today).inDays;
+}
+
 String timeDiffStr(DateTime dateTime, L appLocalizations) {
-  DateTime now = DateTime.now();
-  Duration difference = now.difference(dateTime);
+  final int dayDiff = calendarDayDiff(dateTime);
+  if (dayDiff == 0) return appLocalizations.today;
+  if (dayDiff == 1) return appLocalizations.tomorrow;
+  if (dayDiff == -1) return appLocalizations.yesterday;
 
-  bool isFuture = difference.isNegative;
-  Duration duration = isFuture ? -difference : difference;
+  final bool isFuture = dayDiff > 0;
+  final int absDays = dayDiff.abs();
 
-  if (duration.inDays >= 365) {
-    int years = duration.inDays ~/ 365;
-    return _buildTimeString(years, 'years', isFuture, appLocalizations);
-  } else if (duration.inDays >= 30) {
-    int months = duration.inDays ~/ 30;
-    return _buildTimeString(months, 'months', isFuture, appLocalizations);
-  } else if (duration.inDays >= 7) {
-    int weeks = duration.inDays ~/ 7;
-    return _buildTimeString(weeks, 'weeks', isFuture, appLocalizations);
-  } else if (duration.inDays >= 1) {
-    return _buildTimeString(duration.inDays, 'days', isFuture, appLocalizations);
+  if (absDays >= 365) {
+    return _buildTimeString(absDays ~/ 365, 'years', isFuture, appLocalizations);
+  } else if (absDays >= 30) {
+    return _buildTimeString(absDays ~/ 30, 'months', isFuture, appLocalizations);
   } else {
-    if (now.day == dateTime.day) {
-      return appLocalizations.today;
-    } else {
-      return difference.isNegative ? appLocalizations.tomorrow : appLocalizations.yesterday;
-    }
+    return _buildTimeString(absDays, 'days', isFuture, appLocalizations);
   }
 }
 
-String _buildTimeString(int value, String unit, bool isFuture, L appLocalizations) {
+String _buildTimeString(
+    int value, String unit, bool isFuture, L appLocalizations) {
   if (isFuture) {
     return appLocalizations.inTime(value, unit);
   } else {

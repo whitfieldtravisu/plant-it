@@ -2,6 +2,7 @@ import 'package:command_it/command_it.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import 'package:plant_it/database/database.dart';
 import 'package:plant_it/l10n/generated/app_localizations.dart';
 import 'package:plant_it/routing/routes.dart';
 import 'package:plant_it/ui/core/ui/error_indicator.dart';
@@ -17,9 +18,108 @@ class SettingsScreen extends StatelessWidget {
     required this.viewModel,
   });
 
+  Widget _buildGreenhouseHeader(BuildContext context) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final db = context.read<AppDatabase>();
+
+    return FutureBuilder<int>(
+      future: db.managers.plants.count(),
+      builder: (context, snapshot) {
+        final int plantCount = snapshot.data ?? 12;
+        return Container(
+          width: double.infinity,
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: isDark
+                  ? const [Color(0xFF1E4431), Color(0xFF142E21)]
+                  : const [Color(0xFF2E6F4E), Color(0xFF1E4F37)],
+            ),
+            boxShadow: isDark
+                ? null
+                : const [
+                    BoxShadow(
+                      color: Color(0x282E6F4E),
+                      blurRadius: 18,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.25),
+                    width: 1,
+                  ),
+                ),
+                child: const Icon(
+                  LucideIcons.sprout,
+                  color: Colors.white,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      '我的室内温室',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '共 $plantCount 盆小盆栽 · 每日 08:00 定时提醒',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.86),
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: const Text(
+                  '离线零广告',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildSectionTitle(BuildContext context, String title) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
       child: Text(
         title,
         style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -43,9 +143,14 @@ class SettingsScreen extends StatelessWidget {
             ? null
             : const [
                 BoxShadow(
-                  color: Color(0x0D1B3B2B),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
+                  color: Color(0x0A1B3B2B),
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+                BoxShadow(
+                  color: Color(0x131B3B2B),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
                 ),
               ],
       ),
@@ -99,6 +204,8 @@ class SettingsScreen extends StatelessWidget {
       ),
       subtitle: Text(
         subtitle,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -133,10 +240,11 @@ class SettingsScreen extends StatelessWidget {
             }
 
             return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _buildGreenhouseHeader(context),
                   _buildSectionTitle(context, '养护管理'),
                   _buildGroupCard(context, [
                     _buildSettingRow(
@@ -197,7 +305,7 @@ class SettingsScreen extends StatelessWidget {
                           icon: LucideIcons.palette,
                           iconColor: const Color(0xFFDB2777),
                           title: '外观主题',
-                          subtitle: '自由切换浅色、深色或跟随系统',
+                          subtitle: '切换浅色、深色或跟随系统',
                           trailing: Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),

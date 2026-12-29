@@ -170,19 +170,30 @@ class _AppMainViewState extends State<AppMainView> {
           children: _screens,
         ),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: _onItemTapped,
-        destinations: [
-          NavigationDestination(
-              icon: Icon(Icons.home), label: L.of(context).home),
-          NavigationDestination(
-              icon: Icon(Icons.calendar_month), label: L.of(context).calendar),
-          NavigationDestination(
-              icon: Icon(Icons.search), label: L.of(context).search),
-          NavigationDestination(
-              icon: Icon(Icons.more_horiz), label: L.of(context).more),
-        ],
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          border: Border(
+            top: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+              width: 0.8,
+            ),
+          ),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _onItemTapped,
+          destinations: [
+            NavigationDestination(
+                icon: const Icon(Icons.home), label: L.of(context).home),
+            NavigationDestination(
+                icon: const Icon(Icons.calendar_month),
+                label: L.of(context).calendar),
+            NavigationDestination(
+                icon: const Icon(Icons.search), label: L.of(context).search),
+            NavigationDestination(
+                icon: const Icon(Icons.more_horiz), label: L.of(context).more),
+          ],
+        ),
       ),
     );
   }

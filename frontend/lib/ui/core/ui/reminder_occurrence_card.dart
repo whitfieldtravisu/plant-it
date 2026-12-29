@@ -1,23 +1,29 @@
+import 'dart:convert';
+
 import 'package:command_it/command_it.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
+import 'package:plant_it/data/repository/image_repository.dart';
 import 'package:plant_it/database/database.dart';
 import 'package:plant_it/domain/models/reminder_occurrence.dart';
 import 'package:plant_it/l10n/generated/app_localizations.dart';
 import 'package:plant_it/routing/routes.dart';
 import 'package:plant_it/utils/common.dart';
 import 'package:plant_it/utils/icons.dart';
+import 'package:provider/provider.dart';
 
 class ReminderOccurrenceCard extends StatelessWidget {
   final ReminderOccurrence reminderOccurrence;
   final Command<ReminderOccurrence, void> createEvent;
+  final String? plantAvatarBase64;
 
   const ReminderOccurrenceCard({
     super.key,
     required this.reminderOccurrence,
     required this.createEvent,
+    this.plantAvatarBase64,
   });
 
   double _estimateTotalDays(Reminder r) {
@@ -38,42 +44,44 @@ class ReminderOccurrenceCard extends StatelessWidget {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
-    final DateTime now = DateTime.now();
     final double totalDays = _estimateTotalDays(reminderOccurrence.reminder);
-    final double remainingHours =
-        reminderOccurrence.nextOccurrence.difference(now).inHours.toDouble();
-    final double remainingDays = remainingHours / 24.0;
-    // 剩余水分比例：刚浇完接近 1.0，越接近到期越低，到期或逾期接近 0.08
-    final double moistureRatio = (remainingDays / totalDays).clamp(0.08, 1.0);
+    final int dayDiff = calendarDayDiff(reminderOccurrence.nextOccurrence);
+    final double moistureRatio =
+        (dayDiff <= 0 ? 0.08 : (dayDiff / totalDays)).clamp(0.08, 1.0);
 
     Color urgencyColor;
-    if (remainingDays <= 0.5) {
-      urgencyColor = const Color(0xFFC0392B); // 今日/逾期
-    } else if (moistureRatio <= 0.30 || remainingDays <= 2) {
-      urgencyColor = const Color(0xFFD97706); // 即将到期
+    if (dayDiff <= 0) {
+      urgencyColor = const Color(0xFFC0392B);
+    } else if (moistureRatio <= 0.30 || dayDiff <= 2) {
+      urgencyColor = const Color(0xFFD97706);
     } else {
-      urgencyColor = scheme.primary; // 水分充足
+      urgencyColor = scheme.primary;
     }
 
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         onTap: () =>
             context.push(Routes.reminderWithId(reminderOccurrence.reminder.id)),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
             border: Border.all(color: scheme.outlineVariant, width: 1),
             boxShadow: isDark
                 ? null
                 : const [
                     BoxShadow(
-                      color: Color(0x0D1B3B2B),
-                      blurRadius: 12,
-                      offset: Offset(0, 4),
+                      color: Color(0x0A1B3B2B),
+                      blurRadius: 4,
+                      offset: Offset(0, 1),
+                    ),
+                    BoxShadow(
+                      color: Color(0x121B3B2B),
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
                     ),
                   ],
           ),
@@ -81,7 +89,12 @@ class ReminderOccurrenceCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  _EventTypeAvatar(eventType: reminderOccurrence.eventType),
+                  _PlantEventAvatar(
+                    plantId: reminderOccurrence.plant.id,
+                    speciesId: reminderOccurrence.plant.species,
+                    eventType: reminderOccurrence.eventType,
+                    cachedBase64: plantAvatarBase64,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -196,27 +209,114 @@ class ReminderOccurrenceCard extends StatelessWidget {
   }
 }
 
-class _EventTypeAvatar extends StatelessWidget {
+class _PlantEventAvatar extends StatefulWidget {
+  final int plantId;
+  final int speciesId;
   final EventType eventType;
-  final double size = 44;
+  final String? cachedBase64;
 
-  const _EventTypeAvatar({required this.eventType});
+  const _PlantEventAvatar({
+    required this.plantId,
+    required this.speciesId,
+    required this.eventType,
+    this.cachedBase64,
+  });
+
+  @override
+  State<_PlantEventAvatar> createState() => _PlantEventAvatarState();
+}
+
+class _PlantEventAvatarState extends State<_PlantEventAvatar> {
+  String? _loadedBase64;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.cachedBase64 == null) {
+      _loadAvatar();
+    }
+  }
+
+  Future<void> _loadAvatar() async {
+    try {
+      final repo = context.read<ImageRepository>();
+      final plantImg = await repo.getSpecifiedAvatarForPlantBase64(widget.plantId);
+      if (plantImg != null && plantImg.isSuccess() && plantImg.getOrThrow().isNotEmpty) {
+        if (mounted) setState(() => _loadedBase64 = plantImg.getOrThrow());
+        return;
+      }
+      final speciesImg = await repo.getSpeciesImageBase64(widget.speciesId);
+      if (speciesImg != null && speciesImg.isSuccess() && speciesImg.getOrThrow().isNotEmpty) {
+        if (mounted) setState(() => _loadedBase64 = speciesImg.getOrThrow());
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
-    final Color base = hexToColor(eventType.color);
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: base.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: base.withValues(alpha: 0.30), width: 1),
-      ),
-      child: Icon(
-        appIcons[eventType.icon] ?? LucideIcons.droplets,
-        size: 22,
-        color: base,
+    final String? b64 = widget.cachedBase64 ?? _loadedBase64;
+    final Color badgeColor = hexToColor(widget.eventType.color);
+    final Color surface = Theme.of(context).colorScheme.surfaceContainerLow;
+
+    return SizedBox(
+      width: 50,
+      height: 50,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                width: 1.5,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x16000000),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: b64 != null && b64.isNotEmpty
+                  ? Image.memory(
+                      base64Decode(b64),
+                      fit: BoxFit.cover,
+                      gaplessPlayback: true,
+                    )
+                  : Container(
+                      color: badgeColor.withValues(alpha: 0.14),
+                      child: Icon(
+                        appIcons[widget.eventType.icon] ?? LucideIcons.droplets,
+                        size: 22,
+                        color: badgeColor,
+                      ),
+                    ),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 21,
+              height: 21,
+              decoration: BoxDecoration(
+                color: badgeColor,
+                shape: BoxShape.circle,
+                border: Border.all(color: surface, width: 2),
+              ),
+              child: Icon(
+                appIcons[widget.eventType.icon] ?? LucideIcons.droplets,
+                size: 11,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
