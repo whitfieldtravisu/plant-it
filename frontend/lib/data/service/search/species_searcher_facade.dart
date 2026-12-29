@@ -26,16 +26,9 @@ class SpeciesSearcherFacade {
   Future<Result<List<SpeciesSearcherPartialResult>>> search(
       String term, int offset, int limit) async {
     String emptyToAsterisk = term.isEmpty ? AppCache.emptyChar : term;
-    List<SpeciesSearcherPartialResult>? cacheResult =
-        await _cacheHitSearch(emptyToAsterisk);
-    if (cacheResult != null) {
-      _log.fine("Cache hit");
-      return Success(cacheResult);
-    }
-    _log.fine("Cache miss");
 
+    // 本地自建品种永远实时直查数据库，避免覆盖升级或新增植物后命中旧缓存
     List<SpeciesSearcherPartialResult> result = [];
-
     Result<List<SpeciesSearcherPartialResult>> localResult =
         await _localSearcher.search(term, offset, limit);
     if (localResult.isError()) {
@@ -43,15 +36,23 @@ class SpeciesSearcherFacade {
     }
     result.addAll(localResult.getOrThrow());
 
-    Result<List<SpeciesSearcherPartialResult>> floraCodexResult =
-        await _floraCodexSearcher.search(term, offset, limit);
-    if (floraCodexResult.isError()) {
-      return Failure(Exception(floraCodexResult.exceptionOrNull()));
+    List<SpeciesSearcherPartialResult>? remoteCached =
+        await _cacheHitSearch("remote_$emptyToAsterisk");
+    if (remoteCached != null) {
+      result.addAll(remoteCached);
+    } else {
+      Result<List<SpeciesSearcherPartialResult>> floraCodexResult =
+          await _floraCodexSearcher.search(term, offset, limit);
+      if (floraCodexResult.isError()) {
+        return Failure(Exception(floraCodexResult.exceptionOrNull()));
+      }
+      final remoteList = floraCodexResult.getOrThrow();
+      result.addAll(remoteList);
+      if (remoteList.isNotEmpty) {
+        await _saveCacheSearch("remote_$emptyToAsterisk", remoteList);
+      }
     }
-    result.addAll(floraCodexResult.getOrThrow());
 
-    await _saveCacheSearch(
-        emptyToAsterisk, result.sublist(0, min(result.length, limit)));
     return Success(result.sublist(0, min(result.length, limit)));
   }
 

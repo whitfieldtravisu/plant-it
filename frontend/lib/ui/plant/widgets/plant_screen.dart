@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:command_it/command_it.dart';
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:plant_it/database/database.dart' as db;
 import 'package:plant_it/l10n/generated/app_localizations.dart';
 import 'package:plant_it/routing/routes.dart';
 import 'package:plant_it/ui/core/ui/error_indicator.dart';
@@ -30,6 +33,7 @@ class PlantScreen extends StatefulWidget {
 
 class _PlantScreenState extends State<PlantScreen> {
   final ImagePicker _picker = ImagePicker();
+  bool _isWatering = false;
 
   Future<void> _uploadNewPhoto() async {
     final XFile? pickedFile =
@@ -37,7 +41,48 @@ class _PlantScreenState extends State<PlantScreen> {
     if (pickedFile == null) return;
 
     await widget.viewModel.uploadNewPhoto.executeWithFuture(pickedFile);
-    setState(() {});
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _quickWaterCheckIn() async {
+    if (_isWatering) return;
+    setState(() => _isWatering = true);
+    HapticFeedback.lightImpact();
+
+    try {
+      int eventTypeId = 1;
+      for (final et in widget.viewModel.eventType) {
+        if (et.name == '浇水' || et.name.toLowerCase() == 'watering') {
+          eventTypeId = et.id;
+          break;
+        }
+      }
+      final res = await widget.viewModel.eventRepository.insert(
+        db.EventsCompanion(
+          type: drift.Value(eventTypeId),
+          plant: drift.Value(widget.viewModel.id),
+          date: drift.Value(DateTime.now()),
+        ),
+      );
+      if (res.isError()) {
+        throw res.exceptionOrNull()!;
+      }
+      widget.streamController.add(StreamCode.insertEvent);
+      await widget.viewModel.load.executeWithFuture(widget.viewModel.id);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('已完成「${widget.viewModel.plant.name}」浇水打卡 ✓'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('打卡失败：$e')),
+      );
+    } finally {
+      if (mounted) setState(() => _isWatering = false);
+    }
   }
 
   void deleteWithConfirm() {
@@ -54,6 +99,7 @@ class _PlantScreenState extends State<PlantScreen> {
           TextButton(
             onPressed: () async {
               await widget.viewModel.deletePlant.executeWithFuture();
+              if (!mounted) return;
               if (widget.viewModel.deletePlant.results.value.hasError) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -80,10 +126,99 @@ class _PlantScreenState extends State<PlantScreen> {
     );
   }
 
+  Widget _buildSectionHeader(BuildContext context, String title) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 2, bottom: 10),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+              fontSize: 17,
+            ),
+      ),
+    );
+  }
+
+  Widget _buildElevatedCard(BuildContext context, Widget child,
+      {EdgeInsets padding = const EdgeInsets.all(16)}) {
+    final bool isDark = Theme.of(context).brightness == Brightness.dark;
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: scheme.outlineVariant, width: 1),
+        boxShadow: isDark
+            ? null
+            : const [
+                BoxShadow(
+                  color: Color(0x0A1B3B2B),
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+                BoxShadow(
+                  color: Color(0x121B3B2B),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
+                ),
+              ],
+      ),
+      child: child,
+    );
+  }
+
+  Widget _buildOverlayIconBtn(
+      BuildContext context, IconData icon, VoidCallback onPressed) {
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.6),
+          width: 1,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
+      ),
+      child: IconButton(
+        visualDensity: VisualDensity.compact,
+        icon: Icon(icon, size: 19, color: scheme.onSurface),
+        onPressed: onPressed,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    L appLocalizations = L.of(context);
+    final L appLocalizations = L.of(context);
+    final ColorScheme scheme = Theme.of(context).colorScheme;
+
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: _isWatering ? null : _quickWaterCheckIn,
+        icon: _isWatering
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : const Icon(LucideIcons.droplets, size: 19),
+        label: const Text(
+          '立即浇水打卡',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
       body: ValueListenableBuilder<CommandResult<void, void>>(
         valueListenable: widget.viewModel.load.results,
         builder: (context, command, child) {
@@ -96,187 +231,264 @@ class _PlantScreenState extends State<PlantScreen> {
               title:
                   appLocalizations.errorWithMessage(command.error.toString()),
               label: appLocalizations.tryAgain,
-              onPressed: widget.viewModel.load.execute,
+              onPressed: () =>
+                  widget.viewModel.load.execute(widget.viewModel.id),
             );
           }
+
+          final plant = widget.viewModel.plant;
+          final bool hasNote =
+              plant.note != null && plant.note!.trim().isNotEmpty;
+          final bool hasAdditional = plant.seller != null ||
+              plant.price != null ||
+              plant.location != null;
 
           return Stack(
             children: [
               CustomScrollView(
                 slivers: [
                   SliverAppBar(
-                    expandedHeight: MediaQuery.of(context).size.height * .6,
+                    expandedHeight: MediaQuery.of(context).size.height * 0.42,
                     elevation: 0,
                     automaticallyImplyLeading: false,
                     flexibleSpace: FlexibleSpaceBar(
-                        background: PlantAvatar(viewModel: widget.viewModel)),
+                      background: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          PlantAvatar(viewModel: widget.viewModel),
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            height: 60,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    Colors.transparent,
+                                    scheme.surface.withValues(alpha: 0.92),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                   SliverToBoxAdapter(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 30),
-                      decoration: const BoxDecoration(
-                        borderRadius: BorderRadius.vertical(
-                          top: Radius.circular(20),
-                        ),
-                        color: Colors.transparent,
-                      ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            widget.viewModel.plant.name,
-                            style: Theme.of(context)
-                                .textTheme
-                                .headlineSmall!
-                                .copyWith(
-                                    color:
-                                        Theme.of(context).colorScheme.primary),
-                          ),
-                          GestureDetector(
-                            onTap: () => context.push(
-                              Routes.speciesWithIdOrExternal,
-                              extra: widget.viewModel.species.id,
-                            ),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
+                          // 顶部主信息卡
+                          _buildElevatedCard(
+                            context,
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  widget.viewModel.species.scientificName,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .bodyLarge!
-                                      .copyWith(fontStyle: FontStyle.italic),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        plant.name,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .headlineSmall
+                                            ?.copyWith(
+                                              color: scheme.primary,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                      ),
+                                    ),
+                                    if (plant.location != null &&
+                                        plant.location!.isNotEmpty)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: scheme.primaryContainer,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                        ),
+                                        child: Text(
+                                          plant.location!,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall
+                                              ?.copyWith(
+                                                color:
+                                                    scheme.onPrimaryContainer,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                                const SizedBox(width: 5),
-                                Icon(LucideIcons.external_link,
-                                    size: 10,
-                                    color:
-                                        Theme.of(context).colorScheme.primary),
+                                const SizedBox(height: 4),
+                                GestureDetector(
+                                  onTap: () => context.push(
+                                    Routes.speciesWithIdOrExternal,
+                                    extra: widget.viewModel.species.id,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          widget.viewModel.species
+                                              .scientificName,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodyMedium
+                                              ?.copyWith(
+                                                fontStyle: FontStyle.italic,
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 5),
+                                      Icon(
+                                        LucideIcons.external_link,
+                                        size: 13,
+                                        color: scheme.primary,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _getPlantInfo(),
+                                if (hasNote) ...[
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(
+                                      color: scheme.primaryContainer
+                                          .withValues(alpha: 0.45),
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Icon(
+                                          LucideIcons.leaf,
+                                          size: 16,
+                                          color: scheme.primary,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            plant.note!.trim(),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: scheme.onSurface,
+                                                  height: 1.45,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
 
-                          // Info
-                          Text(
-                            appLocalizations.information,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 8),
-                          _getPlantInfo(),
-                          const SizedBox(height: 16),
-
-                          // Care
-                          Text(
-                            appLocalizations.care,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 8),
+                          // 养护环境 4 格可视化
+                          _buildSectionHeader(context, appLocalizations.care),
                           SpeciesCareInfoGridWidget(
                             care: widget.viewModel.care.toCompanion(true),
                             maxNum: 4,
                             appLocalizations: appLocalizations,
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
 
-                          // Reminder
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
+                          // 提醒计划
+                          _buildSectionHeader(
+                              context, appLocalizations.reminders),
+                          if (widget.viewModel.remindersOccurrences.isEmpty)
+                            _buildElevatedCard(
+                              context,
                               Text(
-                                appLocalizations.reminders,
-                                style:
-                                    Theme.of(context).textTheme.headlineSmall,
+                                '暂无提醒计划',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: scheme.onSurfaceVariant),
                               ),
-                              // GestureDetector(
-                              //   // onTap: () => navigateTo(context,
-                              //   //     ReminderListPage(widget.env, widget.plant)),
-                              //   child: const Text("Edit"),
-                              // ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          PlantReminderInfoGridWidget(
-                            viewModel: widget.viewModel,
-                            maxNum: 4,
-                            care: widget.viewModel.care.toCompanion(true),
-                            appLocalizations: appLocalizations,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Events
-                          Text(
-                            appLocalizations.events,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 8),
-                          PlantEventInfoGridWidget(
-                            viewModel: widget.viewModel,
-                            maxNum: 4,
-                            care: widget.viewModel.care.toCompanion(true),
-                            appLocalizations: appLocalizations,
-                          ),
-                          const SizedBox(height: 16),
-
-                          // Additional info
-                          Text(
-                            appLocalizations.additionalInfo,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 8),
-                          if (widget.viewModel.plant.seller != null)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  appLocalizations.seller,
-                                  style: Theme.of(context).textTheme.bodyLarge!,
-                                ),
-                                Text(
-                                  widget.viewModel.plant.seller!,
-                                  style: Theme.of(context).textTheme.bodyLarge!,
-                                ),
-                              ],
+                            )
+                          else
+                            PlantReminderInfoGridWidget(
+                              viewModel: widget.viewModel,
+                              maxNum: 4,
+                              care: widget.viewModel.care.toCompanion(true),
+                              appLocalizations: appLocalizations,
                             ),
-                          if (widget.viewModel.plant.price != null)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  appLocalizations.price,
-                                  style: Theme.of(context).textTheme.bodyLarge!,
-                                ),
-                                Text(
-                                  widget.viewModel.plant.price!.toString(),
-                                  style: Theme.of(context).textTheme.bodyLarge!,
-                                ),
-                              ],
-                            ),
-                          if (widget.viewModel.plant.location != null)
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  appLocalizations.location,
-                                  style: Theme.of(context).textTheme.bodyLarge!,
-                                ),
-                                Text(
-                                  widget.viewModel.plant.location!,
-                                  style: Theme.of(context).textTheme.bodyLarge!,
-                                ),
-                              ],
-                            ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 20),
 
-                          // Gallery
-                          Text(
-                            appLocalizations.gallery,
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
-                          const SizedBox(height: 8),
+                          // 养护历史
+                          _buildSectionHeader(context, appLocalizations.events),
+                          if (widget.viewModel.events.isEmpty)
+                            _buildElevatedCard(
+                              context,
+                              Text(
+                                '暂无打卡记录，点击右下角「立即浇水打卡」开始记录吧',
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodyMedium
+                                    ?.copyWith(color: scheme.onSurfaceVariant),
+                              ),
+                            )
+                          else
+                            PlantEventInfoGridWidget(
+                              viewModel: widget.viewModel,
+                              maxNum: 4,
+                              care: widget.viewModel.care.toCompanion(true),
+                              appLocalizations: appLocalizations,
+                            ),
+                          const SizedBox(height: 20),
+
+                          // 附加信息
+                          if (hasAdditional) ...[
+                            _buildSectionHeader(
+                                context, appLocalizations.additionalInfo),
+                            _buildElevatedCard(
+                              context,
+                              Column(
+                                children: [
+                                  if (plant.location != null)
+                                    _buildKvRow(context,
+                                        appLocalizations.location, plant.location!),
+                                  if (plant.seller != null) ...[
+                                    const Divider(height: 16),
+                                    _buildKvRow(context,
+                                        appLocalizations.seller, plant.seller!),
+                                  ],
+                                  if (plant.price != null) ...[
+                                    const Divider(height: 16),
+                                    _buildKvRow(
+                                        context,
+                                        appLocalizations.price,
+                                        plant.price!.toString()),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                          ],
+
+                          // 相册
+                          _buildSectionHeader(
+                              context, appLocalizations.gallery),
                           PlantGallery(
                             viewModel: widget.viewModel,
                             allowUpload: true,
@@ -291,108 +503,112 @@ class _PlantScreenState extends State<PlantScreen> {
                 ],
               ),
               Positioned(
-                top: 45,
-                left: 20,
-                child: Card(
-                  child: IconButton(
-                    icon: Icon(
-                      Icons.arrow_back,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    onPressed: () {
-                      Navigator.of(context).pop();
-                    },
-                  ),
+                top: MediaQuery.of(context).padding.top + 10,
+                left: 16,
+                child: _buildOverlayIconBtn(
+                  context,
+                  Icons.arrow_back,
+                  () => Navigator.of(context).pop(),
                 ),
               ),
               Positioned(
-                top: 45,
-                right: 20,
-                child: Card(
-                  child: IconButton(
-                    onPressed: () {
-                      showMenu(
-                        context: context,
-                        position: const RelativeRect.fromLTRB(1000, 80, 0, 0),
-                        items: [
-                          PopupMenuItem(
-                            value: 'edit',
-                            textStyle: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface),
-                            child: ListTile(
-                              leading: Icon(
-                                LucideIcons.pencil,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                              title: Text(appLocalizations.edit),
+                top: MediaQuery.of(context).padding.top + 10,
+                right: 16,
+                child: _buildOverlayIconBtn(
+                  context,
+                  LucideIcons.ellipsis_vertical,
+                  () {
+                    showMenu(
+                      context: context,
+                      position: const RelativeRect.fromLTRB(1000, 88, 16, 0),
+                      items: [
+                        PopupMenuItem(
+                          value: 'edit',
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(LucideIcons.pencil,
+                                color: scheme.onSurface),
+                            title: Text(appLocalizations.edit),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'duplicate',
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(LucideIcons.copy,
+                                color: scheme.onSurface),
+                            title: Text(appLocalizations.duplicate),
+                          ),
+                        ),
+                        PopupMenuItem(
+                          value: 'remove',
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(LucideIcons.trash,
+                                color: scheme.error),
+                            title: Text(
+                              appLocalizations.remove,
+                              style: TextStyle(color: scheme.error),
                             ),
                           ),
-                          PopupMenuItem(
-                            value: 'duplicate',
-                            textStyle: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface),
-                            child: ListTile(
-                              leading: Icon(
-                                LucideIcons.copy,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                              title: Text(appLocalizations.duplicate),
+                        ),
+                      ],
+                    ).then((value) async {
+                      if (value == 'edit') {
+                        if (!context.mounted) return;
+                        context.push(
+                            Routes.editPlantWithId(widget.viewModel.id));
+                      } else if (value == 'duplicate') {
+                        Command<void, void> cmd =
+                            widget.viewModel.duplicatePlant;
+                        await cmd.executeWithFuture();
+                        if (!context.mounted) return;
+                        if (cmd.results.value.hasError) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content:
+                                  Text(cmd.results.value.error.toString()),
                             ),
-                          ),
-                          PopupMenuItem(
-                            value: 'remove',
-                            textStyle: TextStyle(
-                                color: Theme.of(context).colorScheme.onSurface),
-                            child: ListTile(
-                              leading: Icon(
-                                LucideIcons.trash,
-                                color: Theme.of(context).colorScheme.onSurface,
-                              ),
-                              title: Text(appLocalizations.remove),
+                          );
+                        } else {
+                          widget.streamController.add(StreamCode.insertPlant);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(appLocalizations.plantDuplicated),
                             ),
-                          ),
-                        ],
-                      ).then((value) async {
-                        if (value == 'edit') {
-                          context.push(
-                              Routes.editPlantWithId(widget.viewModel.id));
-                        } else if (value == 'duplicate') {
-                          Command<void, void> command =
-                              widget.viewModel.duplicatePlant;
-                          await command.executeWithFuture();
-                          if (command.results.value.hasError) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                    command.results.value.error.toString()),
-                              ),
-                            );
-                          } else {
-                            widget.streamController.add(StreamCode.insertPlant);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(appLocalizations.plantDuplicated),
-                              ),
-                            );
-                          }
-                        } else if (value == 'remove') {
-                          deleteWithConfirm();
+                          );
                         }
-                      });
-                    },
-                    icon: Icon(
-                      LucideIcons.ellipsis_vertical,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
+                      } else if (value == 'remove') {
+                        deleteWithConfirm();
+                      }
+                    });
+                  },
                 ),
               ),
             ],
           );
         },
       ),
+    );
+  }
+
+  Widget _buildKvRow(BuildContext context, String label, String value) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+        ),
+        Text(
+          value,
+          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+        ),
+      ],
     );
   }
 
@@ -420,7 +636,10 @@ class _PlantScreenState extends State<PlantScreen> {
         String matchedText = match.group(1)!.replaceAll('|', '');
         textSpans.add(TextSpan(
           text: matchedText,
-          style: TextStyle(color: Theme.of(context).colorScheme.primary),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.primary,
+            fontWeight: FontWeight.w600,
+          ),
         ));
       } else if (match.group(2) != null) {
         String matchedPlaceholder = match.group(2)!;
@@ -434,13 +653,19 @@ class _PlantScreenState extends State<PlantScreen> {
           case '{genus}':
             textSpans.add(TextSpan(
               text: widget.viewModel.species.genus,
-              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ));
             break;
           case '{family}':
             textSpans.add(TextSpan(
               text: widget.viewModel.species.family,
-              style: TextStyle(color: Theme.of(context).colorScheme.primary),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
             ));
             break;
         }
@@ -457,7 +682,9 @@ class _PlantScreenState extends State<PlantScreen> {
 
     return RichText(
       text: TextSpan(
-        style: Theme.of(context).textTheme.bodyLarge,
+        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
         children: textSpans,
       ),
     );
