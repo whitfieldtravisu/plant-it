@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:go_router/go_router.dart';
 import 'package:plant_it/data/repository/image_repository.dart';
-import 'package:plant_it/database/database.dart';
+import 'package:plant_it/database/database.dart' hide Image;
 import 'package:plant_it/domain/models/reminder_occurrence.dart';
 import 'package:plant_it/l10n/generated/app_localizations.dart';
 import 'package:plant_it/routing/routes.dart';
