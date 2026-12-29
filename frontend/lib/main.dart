@@ -2,11 +2,13 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:plant_it/config/dependencies.dart';
+import 'package:plant_it/data/repository/user_setting_repository.dart';
 import 'package:plant_it/data/service/notification_service.dart';
 import 'package:plant_it/data/service/scheduling_service.dart';
 import 'package:plant_it/data/service/search/cache/app_cache.dart';
 import 'package:plant_it/data/service/search/cache/app_cache_pref.dart';
 import 'package:plant_it/data/service/search/species_searcher_facade.dart';
+import 'package:plant_it/database/database.dart';
 import 'package:plant_it/l10n/generated/app_localizations.dart';
 import 'package:plant_it/ui/core/ui/scroll_behaviour.dart';
 import 'package:provider/provider.dart';
@@ -26,6 +28,22 @@ void callbackDispatcher() {
       }
       if (task == AppCache.taskName) {
         SharedPreferences pref = await SharedPreferences.getInstance();
+
+  if (pref.getBool('preset_schedule_initialized_v1') != true) {
+    try {
+      final AppDatabase initDb = AppDatabase();
+      final SchedulingService initScheduler = SchedulingService(
+        userSettingRepository: UserSettingRepository(db: initDb),
+        workmanager: Workmanager(),
+      );
+      await initScheduler.updateSchedule();
+      await initDb.close();
+      NotificationService.noParam().requireNotificationPermission();
+      await pref.setBool('preset_schedule_initialized_v1', true);
+    } catch (_) {
+      // Ignore on first-launch edge cases; user can toggle in Settings
+    }
+  }
         AppCachePref(pref: pref).clear();
       }
       return Future.value(true);
@@ -59,6 +77,22 @@ void main() async {
   );
 
   SharedPreferences pref = await SharedPreferences.getInstance();
+
+  if (pref.getBool('preset_schedule_initialized_v1') != true) {
+    try {
+      final AppDatabase initDb = AppDatabase();
+      final SchedulingService initScheduler = SchedulingService(
+        userSettingRepository: UserSettingRepository(db: initDb),
+        workmanager: Workmanager(),
+      );
+      await initScheduler.updateSchedule();
+      await initDb.close();
+      NotificationService.noParam().requireNotificationPermission();
+      await pref.setBool('preset_schedule_initialized_v1', true);
+    } catch (_) {
+      // Ignore on first-launch edge cases; user can toggle in Settings
+    }
+  }
   SingleChildWidget cacheProvider = Provider<AppCache>(
     create: (context) => AppCachePref(pref: pref),
   );
@@ -91,6 +125,7 @@ class MainApp extends StatelessWidget {
     // see https://github.com/material-foundation/flutter-packages/issues/574#issuecomment-2635023116
     return DynamicColorBuilder(builder: (lightColorScheme, darkColorScheme) {
       return MaterialApp.router(
+        locale: const Locale('zh'),
         localizationsDelegates: L.localizationsDelegates,
         supportedLocales: L.supportedLocales,
         scrollBehavior: AppCustomScrollBehavior(),

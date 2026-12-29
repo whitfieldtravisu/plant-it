@@ -1,0 +1,369 @@
+{
+  "@@locale": "zh",
+  "searchYourPlants": "搜索你的植物",
+  "filterActivities": "筛选养护记录",
+  "filter": "筛选",
+  "eventTypes": "养护类型",
+  "nEventTypes": "{count} 个养护类型",
+  "@nEventTypes": {
+    "description": "A plural event type message",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "whichEventsYouWantToAdd": "你想添加哪些养护记录？",
+  "plants": "植物",
+  "nPlants": "{count} 盆植物",
+  "@nPlants": {
+    "description": "A plural plant message",
+    "placeholders": {
+      "count": {
+        "type": "num",
+        "format": "compact"
+      }
+    }
+  },
+  "whichPlantsYouWantToAdd": "你想添加哪些植物？",
+  "error": "出错了",
+  "tryAgain": "重试",
+  "confirmDelete": "确认删除",
+  "areYouSureYouWantToDeleteThisEvent": "确定要删除这条养护记录吗？",
+  "cancel": "取消",
+  "delete": "删除",
+  "eventDeleted": "记录已删除",
+  "edit": "编辑",
+  "eventCreated": "记录已创建",
+  "markDone": "标记完成",
+  "reminder": "提醒",
+  "back": "返回",
+  "next": "下一步",
+  "confirm": "确认",
+  "createEvent": "新增记录",
+  "create": "创建",
+  "eventsCreated": "记录已批量创建",
+  "save": "保存",
+  "editTheEvent": "编辑养护记录",
+  "eventUpdated": "记录已更新",
+  "selectTheEventType": "选择养护类型",
+  "selectThePlant": "选择植物",
+  "nextActions": "近期养护待办",
+  "home": "首页",
+  "calendar": "日历",
+  "search": "发现",
+  "more": "更多",
+  "addPlant": "添加植物",
+  "add": "添加",
+  "plantAdded": "植物已添加",
+  "location": "摆放位置",
+  "name": "名称",
+  "price": "价格",
+  "editPlant": "编辑植物",
+  "plantUpdated": "植物信息已更新",
+  "deleteImage": "删除照片",
+  "areYouSureYouWantToDeleteThisImage": "确定要删除这张照片吗？",
+  "info": "信息",
+  "imageInfo": "照片信息",
+  "ok": "确定",
+  "download": "下载",
+  "unsetAsAvatar": "取消设为封面",
+  "setAsAvatar": "设为封面",
+  "information": "基本信息",
+  "care": "养护环境",
+  "reminders": "提醒计划",
+  "events": "养护历史",
+  "gallery": "相册",
+  "duplicate": "复制一盆",
+  "plantDuplicated": "已复制该植物",
+  "plantDeleted": "植物已删除",
+  "searchGreenFriends": "搜索植物品种",
+  "note": "备注",
+  "update": "更新",
+  "custom": "自建",
+  "floraCodex": "Flora Codex 植物库",
+  "seller": "购买来源",
+  "remove": "移除",
+  "createEventType": "新建养护类型",
+  "selectAColor": "选择颜色",
+  "select": "选择",
+  "whichColorYouWantToUse": "请选择显示颜色",
+  "description": "描述",
+  "whichIconYouWantToUse": "请选择显示图标",
+  "filterIcons": "筛选图标",
+  "insertAName": "请输入名称",
+  "editEventType": "编辑养护类型",
+  "eventTypeUpdated": "养护类型已更新",
+  "areYouSureYouWantToDeleteTheEventTypeAndAllLinkedEvents": "确定要删除该养护类型及其关联的所有记录吗？",
+  "eventTypeDeleted": "养护类型已删除",
+  "createReminder": "新建提醒",
+  "reminderCreated": "提醒已创建",
+  "whichEventTypeYouWantToSet": "你想设置哪种养护提醒？",
+  "quantity": "数量",
+  "whichPlantsYouWantToSet": "你想为哪盆植物设置提醒？",
+  "editReminder": "编辑提醒",
+  "reminderUpdated": "提醒已更新",
+  "whichEventsYouWantToSet": "你想设置哪些养护提醒？",
+  "reminderDeleted": "提醒已删除",
+  "areYouSureYouWantToDeleteTheReminder": "确定要删除这条提醒吗？",
+  "dataSources": "品种数据源",
+  "configureTheFloraCodexSettings": "配置 Flora Codex 植物库设置",
+  "insertTheFloraCodexApiKey": "请输入 Flora Codex API Key",
+  "enterApiKey": "输入 API Key",
+  "enableDataSource": "启用该数据源",
+  "apiKey": "API Key",
+  "notProvided": "未填写",
+  "appInfo": "应用信息",
+  "appVersion": "应用版本",
+  "sourceCode": "开源代码",
+  "support": "支持作者 ♥️",
+  "notifications": "通知提醒",
+  "enableNotifications": "开启通知提醒",
+  "selectWeekdaysAndTimes": "选择每周提醒日期与时间",
+  "pickTime": "选择时间",
+  "done": "完成",
+  "aboutPlantIt": "关于 Plant-it",
+  "manageTheEventTypes": "管理浇水、施肥等养护类型",
+  "manageTheReminders": "管理所有植物的提醒计划",
+  "manageTheDataSources": "管理植物品种数据源",
+  "configureWhenAndIfNotificationsAreReceived": "设置何时接收浇水与养护通知",
+  "detailsAboutTheApp": "查看应用版本与开源信息",
+  "yourSupportHelpsUsGrow": "你的支持能帮助项目持续成长！",
+  "supportTheProject": "支持此开源项目",
+  "whySupportPlantIt": "为什么支持 Plant-it？",
+  "openSourceProjectThatBenefitsEveryone": "免费开源，人人可用且无广告。",
+  "yourDonationsHelpUsImproveTheApp": "赞助将用于持续改进应用体验。",
+  "supportNewFeaturesAndUpdates": "支持新功能开发与长期维护。",
+  "donateNow": "前往支持",
+  "createSpecies": "新建品种",
+  "speciesCreated": "品种已创建",
+  "avatar": "封面图",
+  "noAvatar": "无封面",
+  "uploadPhoto": "上传照片",
+  "choosePhoto": "选择照片",
+  "noPhoto": "暂无照片",
+  "useWebImage": "使用网络图片",
+  "url": "图片链接",
+  "light": "光照",
+  "humidity": "湿度",
+  "temperature": "适宜温度",
+  "ph": "土壤 pH",
+  "genus": "属",
+  "family": "科",
+  "synonym": "别名",
+  "addSynonym": "添加别名",
+  "classification": "植物分类",
+  "species": "品种",
+  "synonyms": "别名",
+  "editSpecies": "编辑品种",
+  "speciesUpdated": "品种已更新",
+  "addToCollection": "添加到我的植物",
+  "showNextNotificationsDateTime": "查看下次提醒时间",
+  "date": "日期",
+  "plant": "植物",
+  "low": "弱",
+  "medium": "中",
+  "high": "强",
+  "sunlight": "光照",
+  "min": "最低",
+  "max": "最高",
+  "errorWithMessage": "出错：{message}",
+  "@errorWithMessage": {
+    "description": "An error with a message",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "color": "颜色",
+  "red": "红色",
+  "green": "绿色",
+  "blue": "蓝色",
+  "white": "白色",
+  "teal": "青色",
+  "yellow": "黄色",
+  "icon": "图标",
+  "every": "每隔",
+  "repeatAfter": "逾期后重提间隔",
+  "frequencyEvery": "每{quantity, plural, =1{} other{ {quantity} }}{unit, select, days{天} months{个月} weeks{周} other{年}}",
+  "@frequencyEvery": {
+    "description": "A representation of frequency",
+    "placeholders": {
+      "quantity": {
+        "type": "num",
+        "format": "compact"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "afterMessage": "每 {quantity} {unit, select, days{天} months{个月} weeks{周} other{年}} 后",
+  "@afterMessage": {
+    "description": "A representation of after",
+    "placeholders": {
+      "quantity": {
+        "type": "num",
+        "format": "compact"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "frequency": "{quantity} {unit, select, days{天} months{个月} weeks{周} other{年}}",
+  "@frequency": {
+    "description": "A representation of time",
+    "placeholders": {
+      "quantity": {
+        "type": "num",
+        "format": "compact"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "day": "天",
+  "week": "周",
+  "month": "月",
+  "year": "年",
+  "reminderDescription": "从 {startDate} 起，每{quantity, plural, =1{} other{ {quantity} }}{unit, select, days{天} months{个月} weeks{周} other{年}}一次{endDate, select, null {} other {（至 {endDate} 止）}}",
+  "@reminderDescription": {
+    "description": "A description of reminder",
+    "placeholders": {
+      "quantity": {
+        "type": "num",
+        "format": "compact"
+      },
+      "unit": {
+        "type": "String"
+      },
+      "startDate": {
+        "type": "DateTime",
+        "format": "yMd"
+      },
+      "endDate": {
+        "type": "String"
+      }
+    }
+  },
+  "start": "开始日期",
+  "plantClassificationInfo": "{name} 属于 |{species}|{genus, select, null {} other {，|{genus}|}}{family, select, null {} other {，|{family}|}}。",
+  "@plantClassificationInfo": {
+    "description": "A description of a plant classification",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "species": {
+        "type": "String"
+      },
+      "genus": {
+        "type": "String"
+      },
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "speciesSynonyms": "{synonyms, select, null {{species} 暂无其他别名} other {{species} 又称：{synonyms}}}。",
+  "@speciesSynonyms": {
+    "description": "A list of species synonyms",
+    "placeholders": {
+      "synonyms": {
+        "type": "String"
+      },
+      "species": {
+        "type": "String"
+      }
+    }
+  },
+  "speciesClassificationInfo": "{species} 属于 {genus, select, null {未知属} other {|{genus}|}}，{family, select, null {未知科} other {|{family}|}}。",
+  "@speciesClassificationInfo": {
+    "description": "A description of a plant classification",
+    "placeholders": {
+      "species": {
+        "type": "String"
+      },
+      "genus": {
+        "type": "String"
+      },
+      "family": {
+        "type": "String"
+      }
+    }
+  },
+  "eventType": "养护类型",
+  "end": "结束日期",
+  "databaseAndCache": "数据库与缓存",
+  "manageDatabaseAndCache": "管理本地数据库与图片缓存",
+  "clearCache": "清理缓存",
+  "cacheCleaned": "缓存已清理",
+  "noSynonyms": "暂无别名",
+  "areYouSureYouWantToDeleteThisPlant": "确定要删除这盆植物吗？",
+  "areYouSureYouWantToDeleteThisSpecies": "确定要删除该品种及关联的所有植物吗？",
+  "speciesDeleted": "品种已删除",
+  "noPlantsFound": "还没有添加植物",
+  "yourPlantWillAppearHere": "添加植物后，它们会显示在这里",
+  "howToAddPlants": "如何添加植物",
+  "addPlantInstruction": "本应用按品种来管理你的盆栽。\n\n你可以先搜索或新建一个品种，再把它添加到你的植物列表中。\n\n点击下方按钮即可开始。",
+  "searchASpecies": "搜索或新建品种",
+  "noSpeciesFound": "未找到相关品种",
+  "searchAndAddSpeciesInstructions": "你可以手动新建一个品种，或接入在线植物库搜索更多品种。",
+  "connectToAService": "配置数据源",
+  "noInfoAvailable": "暂无详细信息",
+  "noReminder": "暂无提醒计划。\n\n为你的植物创建提醒后，系统会按时推送通知并在首页展示待办。",
+  "today": "今天",
+  "tomorrow": "明天",
+  "yesterday": "昨天",
+  "inTime": "{quantity} {unit, select, days{天} weeks{周} months{个月} other{年}}后",
+  "@inTime": {
+    "description": "In quantity time",
+    "placeholders": {
+      "quantity": {
+        "type": "num",
+        "format": "compact"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "agoTime": "{quantity} {unit, select, days{天} weeks{周} months{个月} other{年}}前",
+  "@agoTime": {
+    "description": "Ago quantity time",
+    "placeholders": {
+      "quantity": {
+        "type": "num",
+        "format": "compact"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "additionalInfo": "更多信息",
+  "floraCodexDescription": "FloraCodex 是一个在线植物数据库服务，提供植物学名、俗名和养护参数。如需启用，请先获取 API Key。",
+  "floraCodexGetApiKey": "点击前往 FloraCodex 官网获取 API Key",
+  "reloadNotificationMessages": "重置通知文案",
+  "notificationMessagesReloaded": "通知文案已更新，重启应用后生效",
+  "notificationTitle1": "早安，该照看小绿植啦！",
+  "notificationTitle2": "植物养护提醒 🌱",
+  "notificationTitle3": "小盆栽喊你浇水啦！",
+  "notificationTitle4": "今日养护时间到",
+  "notificationTitle5": "给绿植补充一点元气吧",
+  "notificationTitle6": "窗台上的小家伙在等你",
+  "notificationTitle7": "温柔浇水时刻",
+  "notificationTitle8": "别忘了今天的小盆栽哦",
+  "notificationBody1": "|emoji| |plantName| 今天需要|eventType|啦，别让它等太久哦！",
+  "notificationBody2": "|emoji| |plantName| 正在呼唤|eventType|，抽空照看一下吧。",
+  "notificationBody3": "|emoji| 该给 |plantName| 进行|eventType|啦！",
+  "notificationBody4": "|emoji| |plantName| 等着|eventType|呢，给它一点关爱吧。",
+  "notificationBody5": "|emoji| |plantName| 到了|eventType|的时间，快去看看吧！",
+  "notificationBody6": "|emoji| |plantName| 准备好接受|eventType|啦，别忘了它哦。",
+  "notificationBody7": "|emoji| 提醒：|plantName| 需要|eventType|。",
+  "notificationBody8": "|emoji| |plantName| 想念你的|eventType|啦，让它恢复元气吧！"
+}

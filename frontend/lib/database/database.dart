@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -181,6 +182,8 @@ class AppDatabase extends _$AppDatabase {
       onCreate: (m) async {
         await m.createAll();
         await initEventTypes();
+        await initDefaultNotificationSchedule();
+        await initPresetUserPlants();
         if ("dev" == environment) {
           await initDummyData();
         }
@@ -199,31 +202,368 @@ class AppDatabase extends _$AppDatabase {
 
     await into(eventTypes).insertOnConflictUpdate(EventTypesCompanion.insert(
       id: const Value(1),
-      name: 'watering',
+      name: '浇水',
       icon: 'glass_water',
       color: '#2196f3',
     ));
 
     await into(eventTypes).insertOnConflictUpdate(EventTypesCompanion.insert(
       id: const Value(2),
-      name: 'seeding',
+      name: '播种',
       icon: 'bean', 
       color: '#8F490B',
     ));
 
     await into(eventTypes).insertOnConflictUpdate(EventTypesCompanion.insert(
       id: const Value(3),
-      name: 'fertilizing',
+      name: '施肥',
       icon: 'wheat',
       color: '#B02713',
     ));
 
     await into(eventTypes).insertOnConflictUpdate(EventTypesCompanion.insert(
       id: const Value(4),
-      name: 'pruning',
+      name: '修剪',
       icon: 'scissors',
       color: '#C4C2C2',
     ));
+  }
+
+  Future<void> initDefaultNotificationSchedule() async {
+    const List<String> timeKeys = [
+      'notification_time_monday',
+      'notification_time_tuesday',
+      'notification_time_wednesday',
+      'notification_time_thursday',
+      'notification_time_friday',
+      'notification_time_saturday',
+      'notification_time_sunday',
+    ];
+
+    await into(userSettings).insertOnConflictUpdate(
+      const UserSettingsCompanion(
+        key: Value('notification_enabled'),
+        value: Value('true'),
+      ),
+    );
+
+    // 480 minutes = 08:00 AM every day
+    for (final String k in timeKeys) {
+      await into(userSettings).insertOnConflictUpdate(
+        UserSettingsCompanion(
+          key: Value(k),
+          value: const Value('480'),
+        ),
+      );
+    }
+
+    const List<String> titles = [
+      '早安，该照看小绿植啦！',
+      '植物养护提醒 🌱',
+      '小盆栽喊你浇水啦！',
+      '今日养护时间到',
+      '给绿植补充一点元气吧',
+      '窗台上的小家伙在等你',
+      '温柔浇水时刻',
+      '别忘了今天的小盆栽哦',
+    ];
+    const List<String> bodies = [
+      '|emoji| |plantName| 今天需要|eventType|啦，别让它等太久哦！',
+      '|emoji| |plantName| 正在呼唤|eventType|，抽空照看一下吧。',
+      '|emoji| 该给 |plantName| 进行|eventType|啦！',
+      '|emoji| |plantName| 等着|eventType|呢，给它一点关爱吧。',
+      '|emoji| |plantName| 到了|eventType|的时间，快去看看吧！',
+      '|emoji| |plantName| 准备好接受|eventType|啦，别忘了它哦。',
+      '|emoji| 提醒：|plantName| 需要|eventType|。',
+      '|emoji| |plantName| 想念你的|eventType|啦，让它恢复元气吧！',
+    ];
+
+    for (final String t in titles) {
+      await into(notificationTranslations).insertOnConflictUpdate(
+        NotificationTranslationsCompanion(
+          title: const Value(true),
+          value: Value(t),
+        ),
+      );
+    }
+    for (final String b in bodies) {
+      await into(notificationTranslations).insertOnConflictUpdate(
+        NotificationTranslationsCompanion(
+          title: const Value(false),
+          value: Value(b),
+        ),
+      );
+    }
+  }
+
+  Future<void> initPresetUserPlants() async {
+    int existingCount = await managers.plants.count();
+    if (existingCount != 0) {
+      return;
+    }
+
+    final Directory docDir = await getApplicationDocumentsDirectory();
+    final Directory imageDir = Directory('${docDir.path}/images');
+    if (!await imageDir.exists()) {
+      await imageDir.create(recursive: true);
+    }
+
+    final DateTime now = DateTime.now();
+    final DateTime startMorning = DateTime(now.year, now.month, now.day, 8, 0);
+
+    final List<Map<String, dynamic>> presets = [
+      {
+        'id': 1,
+        'name': '文竹',
+        'scientific': 'Asparagus setaceus',
+        'family': '天门冬科',
+        'genus': '天门冬属',
+        'days': 4,
+        'light': 4,
+        'humidity': 7,
+        'tempMin': 15,
+        'tempMax': 26,
+        'asset': 'assets/images/plants/01_wenzhu.jpg',
+        'note': '室内小盆栽：喜温暖湿润与散射光，忌强光暴晒与积水，表土微干即浇。',
+      },
+      {
+        'id': 2,
+        'name': '龟背竹',
+        'scientific': 'Monstera deliciosa',
+        'family': '天南星科',
+        'genus': '龟背竹属',
+        'days': 7,
+        'light': 5,
+        'humidity': 7,
+        'tempMin': 18,
+        'tempMax': 28,
+        'asset': 'assets/images/plants/02_guibeizhu.jpg',
+        'note': '室内小盆栽：喜明亮散射光，土表干至 2-3 厘米时浇透，可定期擦拭叶面。',
+      },
+      {
+        'id': 3,
+        'name': '南天竹',
+        'scientific': 'Nandina domestica',
+        'family': '小檗科',
+        'genus': '南天竹属',
+        'days': 5,
+        'light': 6,
+        'humidity': 6,
+        'tempMin': 10,
+        'tempMax': 28,
+        'asset': 'assets/images/plants/03_nantianzhu.jpg',
+        'note': '室内小盆栽：喜半阴通风环境，保持盆土微润不积水，春秋季光照充足叶色更佳。',
+      },
+      {
+        'id': 4,
+        'name': '芦荟',
+        'scientific': 'Aloe vera',
+        'family': '阿福花科',
+        'genus': '芦荟属',
+        'days': 14,
+        'light': 8,
+        'humidity': 3,
+        'tempMin': 15,
+        'tempMax': 32,
+        'asset': 'assets/images/plants/04_luhui.jpg',
+        'note': '室内小盆栽：多肉耐旱，遵循「干透浇透、宁干勿湿」，冬季控水防烂根。',
+      },
+      {
+        'id': 5,
+        'name': '十二卷',
+        'scientific': 'Haworthia cooperi',
+        'family': '阿福花科',
+        'genus': '十二卷属',
+        'days': 12,
+        'light': 5,
+        'humidity': 4,
+        'tempMin': 15,
+        'tempMax': 26,
+        'asset': 'assets/images/plants/05_shierjuan.jpg',
+        'note': '室内小盆栽：喜明亮散射光（忌烈日直晒），颗粒土干透后沿盆边慢浇。',
+      },
+      {
+        'id': 6,
+        'name': '虎皮兰',
+        'scientific': 'Dracaena trifasciata',
+        'family': '天门冬科',
+        'genus': '龙血树属',
+        'days': 15,
+        'light': 6,
+        'humidity': 3,
+        'tempMin': 15,
+        'tempMax': 30,
+        'asset': 'assets/images/plants/06_hupilan.jpg',
+        'note': '室内小盆栽：极耐旱耐阴，最怕浇水过勤烂根，务必等盆土彻底干透再少量浇水。',
+      },
+      {
+        'id': 7,
+        'name': '万重山',
+        'scientific': 'Cereus jamacaru monstrosus',
+        'family': '仙人掌科',
+        'genus': '仙人柱属',
+        'days': 18,
+        'light': 9,
+        'humidity': 2,
+        'tempMin': 15,
+        'tempMax': 32,
+        'asset': 'assets/images/plants/07_wanchongshan.jpg',
+        'note': '室内小盆栽：仙人掌类强耐旱，喜充足阳光与通风，宁干勿湿，浇水避开柱体。',
+      },
+      {
+        'id': 8,
+        'name': '金琥',
+        'scientific': 'Echinocactus grusonii',
+        'family': '仙人掌科',
+        'genus': '金琥属',
+        'days': 21,
+        'light': 9,
+        'humidity': 2,
+        'tempMin': 15,
+        'tempMax': 35,
+        'asset': 'assets/images/plants/08_jinhu.jpg',
+        'note': '室内小盆栽：经典仙人球极耐旱，喜全日照，盆土完全干透再沿盆壁浇透。',
+      },
+      {
+        'id': 9,
+        'name': '金枝玉叶',
+        'scientific': 'Portulacaria afra',
+        'family': '龙树科',
+        'genus': '马齿苋树属',
+        'days': 10,
+        'light': 8,
+        'humidity': 3,
+        'tempMin': 15,
+        'tempMax': 30,
+        'asset': 'assets/images/plants/09_jinzhiyuye.jpg',
+        'note': '室内小盆栽：喜阳光与通风，观察底层叶片轻微发软变薄时即可浇透。',
+      },
+      {
+        'id': 10,
+        'name': '金钱树',
+        'scientific': 'Zamioculcas zamiifolia',
+        'family': '天南星科',
+        'genus': '雪铁芋属',
+        'days': 15,
+        'light': 5,
+        'humidity': 4,
+        'tempMin': 18,
+        'tempMax': 30,
+        'asset': 'assets/images/plants/10_jinqianshu.jpg',
+        'note': '室内小盆栽：地下块茎储水极强，非常耐旱怕涝，土彻底干透后再浇。',
+      },
+      {
+        'id': 11,
+        'name': '姬型笹之雪',
+        'scientific': 'Agave victoriae-reginae Compacta',
+        'family': '天门冬科',
+        'genus': '龙舌兰属',
+        'days': 16,
+        'light': 9,
+        'humidity': 2,
+        'tempMin': 12,
+        'tempMax': 32,
+        'asset': 'assets/images/plants/11_jixing_sazhixue.jpg',
+        'note': '室内小盆栽：紧凑型龙舌兰，喜强光与颗粒透气土，干透浇透，避免叶心积水。',
+      },
+      {
+        'id': 12,
+        'name': '冰山龙舌兰',
+        'scientific': 'Agave victoriae-reginae Iceberg',
+        'family': '天门冬科',
+        'genus': '龙舌兰属',
+        'days': 18,
+        'light': 8,
+        'humidity': 2,
+        'tempMin': 14,
+        'tempMax': 30,
+        'asset': 'assets/images/plants/12_bingshan_agave.jpg',
+        'note': '室内小盆栽：白覆轮锦化品种生长较慢且怕闷湿，喜明亮通风，严格干透再沿盆边浇水。',
+      },
+    ];
+
+    for (final Map<String, dynamic> item in presets) {
+      final int id = item['id'] as int;
+      final String name = item['name'] as String;
+      final String scientific = item['scientific'] as String;
+      final String family = item['family'] as String;
+      final String genus = item['genus'] as String;
+      final int days = item['days'] as int;
+      final String assetPath = item['asset'] as String;
+
+      await into(species).insertOnConflictUpdate(SpeciesCompanion.insert(
+        id: Value(id),
+        scientificName: scientific,
+        family: Value(family),
+        genus: Value(genus),
+        species: name,
+        dataSource: const Value(SpeciesDataSource.custom),
+      ));
+
+      await into(speciesCare).insertOnConflictUpdate(SpeciesCareCompanion(
+        species: Value(id),
+        light: Value(item['light'] as int),
+        humidity: Value(item['humidity'] as int),
+        tempMin: Value(item['tempMin'] as int),
+        tempMax: Value(item['tempMax'] as int),
+        phMin: const Value(6),
+        phMax: const Value(7),
+      ));
+
+      String? savedImagePath;
+      try {
+        final byteData = await rootBundle.load(assetPath);
+        final String fileName = assetPath.split('/').last;
+        final String targetPath = '${imageDir.path}/preset_$fileName';
+        final File outFile = File(targetPath);
+        await outFile.writeAsBytes(
+          byteData.buffer.asUint8List(
+            byteData.offsetInBytes,
+            byteData.lengthInBytes,
+          ),
+          flush: true,
+        );
+        savedImagePath = targetPath;
+      } catch (_) {
+        savedImagePath = null;
+      }
+
+      await into(plants).insertOnConflictUpdate(PlantsCompanion.insert(
+        id: Value(id),
+        name: name,
+        species: id,
+        location: const Value('室内小盆栽'),
+        note: Value(item['note'] as String),
+        startDate: Value(startMorning),
+        createdAt: Value(now),
+        avatarMode: Value(
+          savedImagePath != null ? AvatarMode.specified : AvatarMode.none,
+        ),
+      ));
+
+      if (savedImagePath != null) {
+        await into(images).insertOnConflictUpdate(ImagesCompanion.insert(
+          id: Value(id),
+          plantId: Value(id),
+          imagePath: Value(savedImagePath),
+          description: Value('$name 封面照片'),
+          createdAt: Value(now),
+          isAvatar: const Value(true),
+        ));
+      }
+
+      await into(reminders).insertOnConflictUpdate(RemindersCompanion.insert(
+        id: Value(id),
+        type: 1, // 浇水
+        plant: id,
+        startDate: startMorning,
+        frequencyUnit: FrequencyUnit.days,
+        frequencyQuantity: days,
+        repeatAfterUnit: FrequencyUnit.days,
+        repeatAfterQuantity: 1,
+        enabled: const Value(true),
+      ));
+    }
   }
 
   Future<void> initDummyData() async {

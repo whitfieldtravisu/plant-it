@@ -109,7 +109,7 @@ class _WeekdayTimeSelector extends StatefulWidget {
 }
 
 class _WeekdayTimeSelectorState extends State<_WeekdayTimeSelector> {
-  final List<String> daysOfWeek = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  final List<String> daysOfWeek = ['一', '二', '三', '四', '五', '六', '日'];
   late final List<bool> selectedDays;
   late final List<TimeOfDay?> selectedTimes;
 

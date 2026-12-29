@@ -74,4 +74,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/images/generic-plant.jpg
+    - assets/images/plants/
   generate: true

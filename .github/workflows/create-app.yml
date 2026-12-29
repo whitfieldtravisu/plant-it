@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
       - name: Download apk-signer tool
         run: sudo apt-get update -y && sudo apt-get install -y apksigner
@@ -27,7 +27,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
 
       - name: Create apk File
-        run: flutter pub get && flutter build apk --release --dart-define=ENV=prod
+        run: flutter pub get && flutter gen-l10n && flutter build apk --release --dart-define=ENV=prod
         working-directory: ./frontend
 
       - name: Decode keystore
