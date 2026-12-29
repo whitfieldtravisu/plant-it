@@ -40,7 +40,7 @@ class _SearchPageState extends State<SearchPage> {
           Query(
             term: "",
             offset: 0,
-            limit: 10,
+            limit: 50,
           ),
         );
       }
@@ -50,7 +50,7 @@ class _SearchPageState extends State<SearchPage> {
         Query(
             term: "",
             offset: 0,
-            limit: 10,
+            limit: 50,
           ),
       );
     });
@@ -62,7 +62,7 @@ class _SearchPageState extends State<SearchPage> {
         Query(
           term: value,
           offset: 0,
-          limit: 10,
+          limit: 50,
         ),
       );
     }
@@ -89,17 +89,19 @@ class _SearchPageState extends State<SearchPage> {
             }
 
             return SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 92),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 20, horizontal: 15),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                     child: SearchBar(
                         controller: _searchController,
                         hintText: L.of(context).searchGreenFriends,
-                        leading: const Icon(Icons.search),
-                        elevation: WidgetStatePropertyAll(0),
+                        leading: Icon(
+                          Icons.search,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
                         padding: const WidgetStatePropertyAll<EdgeInsets>(
                           EdgeInsets.symmetric(horizontal: 16.0),
                         ),

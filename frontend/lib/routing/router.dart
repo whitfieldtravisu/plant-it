@@ -85,7 +85,7 @@ GoRouter router() => GoRouter(
               searchViewModel.search.execute(Query(
                 term: "",
                 offset: 0,
-                limit: 10,
+                limit: 50,
               ));
 
               SettingsViewModel settingsViewModel = SettingsViewModel(
