@@ -126,7 +126,42 @@ class _AppMainViewState extends State<AppMainView> {
       floatingActionButton: _selectedIndex == 3
           ? null
           : FloatingActionButton(
-              onPressed: () => context.push(Routes.event),
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  showDragHandle: true,
+                  builder: (sheetContext) {
+                    return SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ListTile(
+                              leading: const Icon(Icons.local_florist),
+                              title: Text(L.of(context).addPlant),
+                              subtitle: const Text('新建植物品种并添加到我的盆栽'),
+                              onTap: () {
+                                Navigator.of(sheetContext).pop();
+                                context.push(Routes.species);
+                              },
+                            ),
+                            ListTile(
+                              leading: const Icon(Icons.water_drop_outlined),
+                              title: Text(L.of(context).createEvent),
+                              subtitle: const Text('为已有盆栽记录浇水、施肥或修剪'),
+                              onTap: () {
+                                Navigator.of(sheetContext).pop();
+                                context.push(Routes.event);
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
               child: const Icon(Icons.add),
             ),
       body: SafeArea(

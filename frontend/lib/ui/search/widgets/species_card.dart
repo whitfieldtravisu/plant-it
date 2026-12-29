@@ -65,11 +65,10 @@ class SpeciesCard extends StatelessWidget {
                         ),
                       ),
                       SizedBox(
-                        width: MediaQuery.of(context).size.width * .3,
+                        width: MediaQuery.of(context).size.width * .34,
                         child: Text(
-                          speciesSearcherResult
-                              .speciesCompanion.scientificName.value,
-                          overflow: TextOverflow.visible,
+                          speciesSearcherResult.speciesCompanion.species.value,
+                          overflow: TextOverflow.ellipsis,
                           maxLines: 2,
                           style: Theme.of(context)
                               .textTheme
@@ -77,15 +76,17 @@ class SpeciesCard extends StatelessWidget {
                               .copyWith(fontWeight: FontWeight.bold),
                         ),
                       ),
+                      const SizedBox(height: 2),
                       SizedBox(
-                        width: MediaQuery.of(context).size.width * .3,
+                        width: MediaQuery.of(context).size.width * .34,
                         child: Text(
-                          speciesSearcherResult.speciesCompanion.species.value,
-                          overflow: TextOverflow.visible,
+                          speciesSearcherResult
+                              .speciesCompanion.scientificName.value,
+                          overflow: TextOverflow.ellipsis,
                           maxLines: 2,
                           style: Theme.of(context)
                               .textTheme
-                              .bodyMedium!
+                              .bodySmall!
                               .copyWith(
                                   fontStyle: FontStyle.italic,
                                   fontWeight: FontWeight.w300),

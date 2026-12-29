@@ -93,58 +93,66 @@ class _PlantStepState extends State<PlantStep> {
         AnimatedBuilder(
             animation: widget._ongoingSelection,
             builder: (context, _) {
-              return SingleChildScrollView(
-                child: SizedBox(
-                  height: MediaQuery.of(context).size.height * .7,
-                  child: GridView.count(
+              return SizedBox(
+                height: MediaQuery.of(context).size.height * .62,
+                child: GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
                     mainAxisSpacing: 8,
                     crossAxisSpacing: 8,
-                    childAspectRatio: 3.7 / 2,
-                    children:
-                        List.generate(widget.viewModel.plants.length, (index) {
-                      Plant plant = widget.viewModel.plants[index];
-                      bool isSelected = widget._ongoingSelection.value
-                          .any((p) => p.id == plant.id);
-                      return GestureDetector(
-                        onTap: () => togglePlant(plant),
-                        child: Card.outlined(
-                            shape: isSelected
-                                ? RoundedRectangleBorder(
-                                    borderRadius: BorderRadiusGeometry.all(
-                                        Radius.circular(15)),
-                                    side: isSelected
-                                        ? BorderSide(
-                                            color: Theme.of(context)
-                                                .colorScheme
-                                                .primary,
-                                            width: 2)
-                                        : BorderSide.none,
-                                  )
-                                : null,
-                            child: Padding(
-                              padding: const EdgeInsets.all(20),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(plant.name),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    widget.viewModel
-                                        .getSpecies(plant.id)
-                                        .scientificName,
-                                    style:
-                                        TextStyle(fontStyle: FontStyle.italic),
-                                  ),
-                                ],
-                              ),
-                            )),
-                      );
-                    }),
+                    childAspectRatio: 1.75,
                   ),
+                  itemCount: widget.viewModel.plants.length,
+                  itemBuilder: (context, index) {
+                    Plant plant = widget.viewModel.plants[index];
+                    bool isSelected = widget._ongoingSelection.value
+                        .any((p) => p.id == plant.id);
+                    return GestureDetector(
+                      onTap: () => togglePlant(plant),
+                      child: Card.outlined(
+                          shape: isSelected
+                              ? RoundedRectangleBorder(
+                                  borderRadius: BorderRadiusGeometry.all(
+                                      Radius.circular(15)),
+                                  side: BorderSide(
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      width: 2),
+                                )
+                              : null,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 12),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  plant.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w600),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  widget.viewModel
+                                      .getSpecies(plant.id)
+                                      .scientificName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(fontStyle: FontStyle.italic),
+                                ),
+                              ],
+                            ),
+                          )),
+                    );
+                  },
                 ),
               );
             })

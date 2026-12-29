@@ -190,6 +190,9 @@ class AppDatabase extends _$AppDatabase {
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON');
+        if (!details.wasCreated) {
+          await ensurePresetSpeciesImages();
+        }
       },
     );
   }
@@ -550,6 +553,14 @@ class AppDatabase extends _$AppDatabase {
           createdAt: Value(now),
           isAvatar: const Value(true),
         ));
+        await into(images).insertOnConflictUpdate(ImagesCompanion.insert(
+          id: Value(100 + id),
+          speciesId: Value(id),
+          imagePath: Value(savedImagePath),
+          description: Value('$name 品种照片'),
+          createdAt: Value(now),
+          isAvatar: const Value(true),
+        ));
       }
 
       await into(reminders).insertOnConflictUpdate(RemindersCompanion.insert(
@@ -563,6 +574,70 @@ class AppDatabase extends _$AppDatabase {
         repeatAfterQuantity: 1,
         enabled: const Value(true),
       ));
+    }
+  }
+
+  Future<void> ensurePresetSpeciesImages() async {
+    const Map<int, String> presetAssets = {
+      1: 'assets/images/plants/01_wenzhu.jpg',
+      2: 'assets/images/plants/02_guibeizhu.jpg',
+      3: 'assets/images/plants/03_nantianzhu.jpg',
+      4: 'assets/images/plants/04_luhui.jpg',
+      5: 'assets/images/plants/05_shierjuan.jpg',
+      6: 'assets/images/plants/06_hupilan.jpg',
+      7: 'assets/images/plants/07_wanchongshan.jpg',
+      8: 'assets/images/plants/08_jinhu.jpg',
+      9: 'assets/images/plants/09_jinzhiyuye.jpg',
+      10: 'assets/images/plants/10_jinqianshu.jpg',
+      11: 'assets/images/plants/11_jixing_sazhixue.jpg',
+      12: 'assets/images/plants/12_bingshan_agave.jpg',
+    };
+
+    try {
+      final Directory docDir = await getApplicationDocumentsDirectory();
+      final Directory imageDir = Directory('${docDir.path}/images');
+      if (!await imageDir.exists()) {
+        await imageDir.create(recursive: true);
+      }
+
+      for (final entry in presetAssets.entries) {
+        final int sid = entry.key;
+        final existingSpecies = await (select(species)
+              ..where((s) => s.id.equals(sid))
+              ..limit(1))
+            .getSingleOrNull();
+        if (existingSpecies == null) continue;
+
+        final existingImg = await (select(images)
+              ..where((i) => i.speciesId.equals(sid))
+              ..limit(1))
+            .getSingleOrNull();
+        if (existingImg != null) continue;
+
+        final String fileName = entry.value.split('/').last;
+        final String targetPath = '${imageDir.path}/preset_$fileName';
+        final File outFile = File(targetPath);
+        if (!await outFile.exists()) {
+          final byteData = await rootBundle.load(entry.value);
+          await outFile.writeAsBytes(
+            byteData.buffer.asUint8List(
+              byteData.offsetInBytes,
+              byteData.lengthInBytes,
+            ),
+            flush: true,
+          );
+        }
+
+        await into(images).insertOnConflictUpdate(ImagesCompanion.insert(
+          speciesId: Value(sid),
+          imagePath: Value(targetPath),
+          description: Value('${existingSpecies.species} 品种照片'),
+          createdAt: Value(DateTime.now()),
+          isAvatar: const Value(true),
+        ));
+      }
+    } catch (_) {
+      // Safe fallback
     }
   }
 

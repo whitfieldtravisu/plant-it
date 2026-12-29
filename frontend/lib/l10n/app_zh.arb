@@ -26,7 +26,7 @@
       }
     }
   },
-  "whichPlantsYouWantToAdd": "你想添加哪些植物？",
+  "whichPlantsYouWantToAdd": "选择要记录养护的植物",
   "error": "出错了",
   "tryAgain": "重试",
   "confirmDelete": "确认删除",
