@@ -57,54 +57,32 @@ class ReminderOccurrenceCard extends StatelessWidget {
           ],
         ),
         leading: _EventTypeAvatar(eventType: reminderOccurrence.eventType),
-        trailing: PopupMenuButton<String>(
-          padding: EdgeInsetsGeometry.all(0),
-          icon: const Icon(Icons.more_vert, size: 25),
-          onSelected: (value) async {
-            if (value == 'reminder') {
-              context
-                  .push(Routes.reminderWithId(reminderOccurrence.reminder.id));
-            } else if (value == 'done') {
-              await createEvent.executeWithFuture(reminderOccurrence);
-              if (createEvent.results.value.hasError) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(createEvent.results.value.error.toString()),
-                  ),
-                );
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(L.of(context).eventCreated),
-                  ),
-                );
-              }
+        trailing: FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            minimumSize: Size.zero,
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: () async {
+            await createEvent.executeWithFuture(reminderOccurrence);
+            if (!context.mounted) return;
+            if (createEvent.results.value.hasError) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(createEvent.results.value.error.toString()),
+                ),
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                      '已完成「${reminderOccurrence.plant.name}」${reminderOccurrence.eventType.name} ✓'),
+                ),
+              );
             }
           },
-          itemBuilder: (BuildContext context) => [
-            PopupMenuItem(
-              value: 'done',
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.check),
-                  SizedBox(width: 10),
-                  Text(L.of(context).markDone),
-                ],
-              ),
-            ),
-            PopupMenuItem(
-              value: 'reminder',
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: [
-                  Icon(LucideIcons.clock),
-                  SizedBox(width: 10),
-                  Text(L.of(context).reminder),
-                ],
-              ),
-            ),
-          ],
+          icon: const Icon(LucideIcons.check, size: 16),
+          label: const Text('打卡'),
         ),
       ),
     );

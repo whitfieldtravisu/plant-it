@@ -103,6 +103,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     firstDay: DateTime.utc(2000, 1, 1),
                     lastDay: DateTime.utc(2100, 1, 1),
                     focusedDay: _focusedDay,
+                    startingDayOfWeek: StartingDayOfWeek.monday,
+                    daysOfWeekHeight: 28,
                     selectedDayPredicate: (day) {
                       return isSameDay(_selectedDay, day);
                     },
@@ -143,6 +145,35 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       return [];
                     },
                     calendarBuilders: CalendarBuilders(
+                      dowBuilder: (context, day) {
+                        const List<String> labels = [
+                          '一',
+                          '二',
+                          '三',
+                          '四',
+                          '五',
+                          '六',
+                          '日'
+                        ];
+                        final bool isWeekend = day.weekday == DateTime.saturday ||
+                            day.weekday == DateTime.sunday;
+                        return Center(
+                          child: Text(
+                            labels[day.weekday - 1],
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodyMedium
+                                ?.copyWith(
+                                  fontWeight: FontWeight.w500,
+                                  color: isWeekend
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                ),
+                          ),
+                        );
+                      },
                       markerBuilder: (context, day, events) {
                         List<Widget> markers = [];
                         if (events.contains(1)) {

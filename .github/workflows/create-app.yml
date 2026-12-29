@@ -37,20 +37,27 @@ jobs:
         working-directory: ./frontend
 
       - name: Decode keystore
-        if: inputs.sign == true
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > keystore.jks
+        if: inputs.sign != false
+        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > keystore.p12
         working-directory: ./frontend
 
       - name: Sign apk File
-        if: inputs.sign == true
+        if: inputs.sign != false
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
         run: |
-          echo ${{ secrets.KEYSTORE_PASSWORD }} | \
-            apksigner sign --ks-key-alias ${{ secrets.KEYSTORE_KEY_ALIAS }} \
-            --ks keystore.jks build/app/outputs/flutter-apk/app-release.apk
+          apksigner sign \
+            --ks keystore.p12 \
+            --ks-type PKCS12 \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass "env:KS_PASS" \
+            --key-pass "env:KS_PASS" \
+            build/app/outputs/flutter-apk/app-release.apk
         working-directory: ./frontend
 
       - name: Verify the APK
-        if: inputs.sign == true
+        if: inputs.sign != false
         run: apksigner verify --print-certs --verbose build/app/outputs/flutter-apk/app-release.apk
         working-directory: ./frontend
       

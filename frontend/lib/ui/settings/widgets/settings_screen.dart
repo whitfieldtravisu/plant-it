@@ -6,7 +6,8 @@ import 'package:plant_it/l10n/generated/app_localizations.dart';
 import 'package:plant_it/routing/routes.dart';
 import 'package:plant_it/ui/core/ui/error_indicator.dart';
 import 'package:plant_it/ui/settings/view_models/settings_viewmodel.dart';
-import 'package:plant_it/ui/settings/widgets/support_banner.dart';
+import 'package:plant_it/utils/theme_mode_controller.dart';
+import 'package:provider/provider.dart';
 
 class SettingsScreen extends StatelessWidget {
   final SettingsViewModel viewModel;
@@ -40,7 +41,6 @@ class SettingsScreen extends StatelessWidget {
                     const EdgeInsets.symmetric(vertical: 20, horizontal: 15),
                 child: Column(
                   children: [
-                    SupportBanner(),
                     GestureDetector(
                       onTap: () => context.push(Routes.eventTypes),
                       child: ListTile(
@@ -88,11 +88,65 @@ class SettingsScreen extends StatelessWidget {
                         leading: Icon(LucideIcons.database),
                       ),
                     ),
-                    // ListTile(
-                    //   title: Text("Theme"),
-                    //   subtitle: Text("Theme options"),
-                    //   leading: Icon(LucideIcons.palette),
-                    // ),
+                    ValueListenableBuilder<ThemeMode>(
+                      valueListenable: context.read<ThemeModeController>(),
+                      builder: (context, mode, _) {
+                        final controller = context.read<ThemeModeController>();
+                        return ListTile(
+                          title: const Text('外观主题'),
+                          subtitle: Text('当前：${controller.currentLabel}'),
+                          leading: const Icon(LucideIcons.palette),
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (dialogContext) {
+                                return AlertDialog(
+                                  title: const Text('选择外观主题'),
+                                  content: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      RadioListTile<ThemeMode>(
+                                        title: const Text('跟随系统'),
+                                        value: ThemeMode.system,
+                                        groupValue: mode,
+                                        onChanged: (v) {
+                                          if (v != null) {
+                                            controller.setThemeMode(v);
+                                            Navigator.of(dialogContext).pop();
+                                          }
+                                        },
+                                      ),
+                                      RadioListTile<ThemeMode>(
+                                        title: const Text('浅色模式'),
+                                        value: ThemeMode.light,
+                                        groupValue: mode,
+                                        onChanged: (v) {
+                                          if (v != null) {
+                                            controller.setThemeMode(v);
+                                            Navigator.of(dialogContext).pop();
+                                          }
+                                        },
+                                      ),
+                                      RadioListTile<ThemeMode>(
+                                        title: const Text('深色模式'),
+                                        value: ThemeMode.dark,
+                                        groupValue: mode,
+                                        onChanged: (v) {
+                                          if (v != null) {
+                                            controller.setThemeMode(v);
+                                            Navigator.of(dialogContext).pop();
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    ),
                     GestureDetector(
                       onTap: () => context.push(Routes.settingsInfo),
                       child: ListTile(

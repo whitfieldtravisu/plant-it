@@ -23,7 +23,7 @@ class CalendarHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String formattedMonth = DateFormat('MMMM yyyy').format(month);
+    final String formattedMonth = '${month.year}年${month.month}月';
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

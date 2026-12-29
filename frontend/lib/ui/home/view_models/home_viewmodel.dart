@@ -137,11 +137,20 @@ class HomeViewModel extends ChangeNotifier {
 
   Future<Result<void>> _loadReminderOccurrences() async {
     Result<List<ReminderOccurrence>> nextOccurrences =
-        await _reminderOccurrenceRepository.getNextOccurrences(5);
+        await _reminderOccurrenceRepository.getNextOccurrences(30);
     if (nextOccurrences.isError()) {
       return nextOccurrences.exceptionOrNull()!.toFailure();
     }
-    _reminderOccurences = nextOccurrences.getOrThrow();
+    final List<ReminderOccurrence> deduped = [];
+    final Set<String> seen = {};
+    for (final ReminderOccurrence ro in nextOccurrences.getOrThrow()) {
+      final String key = '${ro.plant.id}_${ro.reminder.type}';
+      if (seen.add(key)) {
+        deduped.add(ro);
+        if (deduped.length >= 12) break;
+      }
+    }
+    _reminderOccurences = deduped;
     return Success("ok");
   }
 

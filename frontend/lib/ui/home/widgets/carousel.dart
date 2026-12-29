@@ -96,8 +96,26 @@ class HeroLayoutCard extends StatelessWidget {
                     as ImageProvider,
           ),
         ),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 88,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: 0.58),
+                ],
+              ),
+            ),
+          ),
+        ),
         Padding(
-          padding: const EdgeInsets.all(18.0),
+          padding: const EdgeInsets.symmetric(horizontal: 14.0, vertical: 14.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -106,21 +124,18 @@ class HeroLayoutCard extends StatelessWidget {
                 viewModel.plantMap[plantId]!.name,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,
-                style: Theme.of(context)
-                    .textTheme
-                    .headlineSmall
-                    ?.copyWith(color: Colors.white),
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  shadows: const [
+                    Shadow(
+                      blurRadius: 6,
+                      color: Colors.black54,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
               ),
-              // const SizedBox(height: 10),
-              // Text(
-              //   viewModel.plantMap[plantId]!.species.toString(),
-              //   overflow: TextOverflow.clip,
-              //   softWrap: false,
-              //   style: Theme.of(context)
-              //       .textTheme
-              //       .bodyMedium
-              //       ?.copyWith(color: Colors.white),
-              // ),
             ],
           ),
         ),
